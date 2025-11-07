@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>GESTÃO CONDOMINIAL PRO — Avançado</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+<style>
+  /* ===== Reset & Root ===== */
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#001423;
+    --card: rgba(255,255,255,0.04);
+    --glass: rgba(255,255,255,0.03);
+    --accent:#00d9ff;
+    --accent-2:#3aa0ff;
+    --white:#ffffff;
+    --muted:#9fb0c2;
+    --success:#10b981;
+    --danger:#ef4444;
+    --radius:14px;
+  }
+  html,body{height:100%;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:var(--white);background:var(--bg);-webkit-font-smoothing:antialiased}
+  body::before{
+    content:"";position:fixed;inset:0;background:
+      radial-gradient(circle at 10% 20%, rgba(0,217,255,0.05) 0%, transparent 30%),
+      radial-gradient(circle at 90% 80%, rgba(58,160,255,0.03) 0%, transparent 30%);
+    pointer-events:none;z-index:0;
+  }
+
+  /* ===== Layout ===== */
+  .container{max-width:1400px;margin:28px auto;padding:24px;position:relative;z-index:1}
+  header{display:flex;align-items:center;gap:18px;padding:22px;border-radius:18px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#022533;box-shadow:0 14px 50px rgba(0,0,0,0.6)}
+  .logo{width:78px;height:78px;border-radius:14px;background:linear-gradient(135deg,#ffffff,#e6faff);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}
+  header h1{font-size:22px;letter-spacing:0.6px}
+  header p{color:#03313b;font-weight:700;opacity:0.95}
+
+  /* ===== Controls ===== */
+  .controls{display:flex;gap:12px;margin-top:18px}
+  .btn{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#022533;border:none;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer;box-shadow:0 8px 30px rgba(0,217,255,0.08)}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--white)}
+  .search{flex:1;display:flex;gap:8px}
+  .search input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--white)}
+  .badge{background:var(--card);padding:8px 12px;border-radius:999px;border:1px solid rgba(0,217,255,0.08);font-weight:700}
+
+  /* ===== Grid ===== */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-top:18px}
+  .col-3{grid-column:span 3}
+  .col-4{grid-column:span 4}
+  .col-6{grid-column:span 6}
+  .col-8{grid-column:span 8}
+  .col-12{grid-column:span 12}
+
+  /* ===== Cards ===== */
+  .card{background:var(--card);border-radius:var(--radius);padding:18px;border:1px solid rgba(0,217,255,0.06);box-shadow:0 10px 40px rgba(0,0,0,0.6);position:relative;overflow:hidden}
+  .card h3{font-size:18px;margin-bottom:8px;color:var(--white)}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* ===== Stat boxes ===== */
+  .stat{display:flex;align-items:center;gap:12px}
+  .stat .icon{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 6px 24px rgba(0,217,255,0.06)}
+  .stat .value{font-size:26px;font-weight:800}
+  .stat .label{color:var(--muted);font-weight:700;font-size:13px}
+
+  /* ===== List ===== */
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .item .meta{flex:1}
+  .item .meta strong{display:block}
+  .actions{display:flex;gap:8px}
+
+  /* ===== Forms / Modal ===== */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:9999}
+  .modal{background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));padding:20px;border-radius:12px;min-width:320px;border:1px solid rgba(0,217,255,0.06)}
+  .modal form{display:flex;flex-direction:column;gap:10px}
+  .input, select, textarea{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--white);width:100%}
+  .row{display:flex;gap:8px}
+  .col{flex:1}
+
+  /* ===== Charts ===== */
+  .chart-wrap{height:220px}
+
+  /* ===== SVG/Icon animations ===== */
+  .pulse{animation:pulse 2s infinite}
+  @keyframes pulse{0%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:0.9}100%{transform:scale(1);opacity:1}}
+  .float{animation:floaty 6s ease-in-out infinite}
+  @keyframes floaty{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+
+  /* ===== Contact area ===== */
+  .contact-line{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:linear-gradient(90deg,rgba(0,217,255,0.03),rgba(58,160,255,0.02));border:1px solid rgba(0,217,255,0.06)}
+  .contact-line button{padding:8px 12px;border-radius:8px}
+
+  /* ===== Responsive ===== */
+  @media (max-width:1000px){
+    .grid{grid-template-columns:repeat(6,1fr)}
+    .col-3{grid-column:span 3}
+    .col-4{grid-column:span 6}
+    .col-6{grid-column:span 6}
+    .col-8{grid-column:span 6}
+    .col-12{grid-column:span 6}
+  }
+  @media (max-width:600px){
+    header{flex-direction:column;align-items:flex-start;gap:10px}
+    .controls{flex-direction:column}
+    .search input{width:100%}
+    .grid{grid-template-columns:repeat(1,1fr)}
+    .col-3,.col-4,.col-6,.col-8{grid-column:span 1}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">GCP</div>
+      <div>
+        <h1>GESTÃO CONDOMINIAL PRO —G4 T;12-3</h1>
+        <p>Cadastre condomínios, gerencie quartos, vagas, mensagens e reservas.</p>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:12px;align-items:center">
+        <div class="badge">Sistema Ativo</div>
+        <div class="badge">👥 <span id="totalResidents">0</span> moradores</div>
+      </div>
+    </header>
+
+    <div class="controls" style="margin-top:18px">
+      <div class="search">
+        <input id="searchInput" placeholder="Pesquisar por nome ou bloco..." />
+        <button class="btn ghost" onclick="filterList()">Pesquisar</button>
+      </div>
+      <button class="btn" onclick="openModal('addCondo')">➕ Cadastrar Condomínio</button>
+      <button class="btn" onclick="openModal('contact')">📞 Contato / Reserva</button>
+      <button class="btn ghost" onclick="exportAll()">📤 Exportar JSON</button>
+    </div>
+
+    <div class="grid">
+      <!-- Stats -->
+      <div class="col-3 card">
+        <div class="stat">
+          <div class="icon pulse">🏢</div>
+          <div>
+            <div class="value" id="condoCount">0</div>
+            <div class="label muted">Condomínios cadastrados</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-3 card">
+        <div class="stat">
+          <div class="icon float">🛏️</div>
+          <div>
+            <div class="value" id="totalRooms">0</div>
+            <div class="label muted">Quartos (total)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-3 card">
+        <div class="stat">
+          <div class="icon float">🚗</div>
+          <div>
+            <div class="value" id="totalParking">0</div>
+            <div class="label muted">Vagas</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-3 card">
+        <div class="stat">
+          <div class="icon">📞</div>
+          <div>
+            <div class="value" id="totalReservations">0</div>
+            <div class="label muted">Reservas / Contatos</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart: quartos vs vagas -->
+      <div class="col-8 card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>Distribuição: Quartos vs Vagas</h3>
+          <div class="muted">Resumo agregado</div>
+        </div>
+        <div class="chart-wrap" style="margin-top:12px">
+          <canvas id="roomsParkingChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Condominios list -->
+      <div class="col-4 card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>Lista de Condomínios</h3>
+          <div class="muted">Gerenciar</div>
+        </div>
+
+        <div id="condoList" class="list" style="margin-top:12px;max-height:420px;overflow:auto"></div>
+      </div>
+
+      <!-- Contact / reservation feed -->
+      <div class="col-6 card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>Contato / Reservas</h3>
+          <div class="muted">Linha de contato</div>
+        </div>
+
+        <div style="margin-top:10px" class="contact-line">
+          <div style="display:flex;gap:12px;align-items:center">
+            <!-- Animated phone svg -->
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="url(#gradPhone)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <defs><linearGradient id="gradPhone" x1="0" x2="1"><stop offset="0" stop-color="#00d9ff"/><stop offset="1" stop-color="#3aa0ff"/></linearGradient></defs>
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 4.18 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.72c.12.96.41 1.9.86 2.78a2 2 0 0 1-.45 2.11L9.91 9.91a15 15 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.11-.45c.88.45 1.82.74 2.78.86A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <div>
+              <div style="font-weight:800">Linha direta: +244 922180206/939737779</div>
+              <div class="muted">reservas@gestaocondominial.pro</div>
+            </div>
+          </div>
+
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <button class="btn" onclick="openModal('contact')">Fazer Reserva</button>
+            <button class="btn ghost" onclick="exportReservations()">Exportar Reservas</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;max-height:320px;overflow:auto">
+          <div id="reservationsList" class="list"></div>
+        </div>
+      </div>
+
+      <!-- Visual showcase: imagens / animações (SVG rooms) -->
+      <div class="col-6 card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>Showcase — Unidades / Quartos</h3>
+          <div class="muted">Ilustrações animadas</div>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+          <!-- Simple illustrative cards with CSS & inline SVG bed -->
+          <div style="flex:1;min-width:220px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);display:flex;gap:12px;align-items:center">
+            <svg width="64" height="64" viewBox="0 0 24 24" class="float" style="flex-shrink:0"><path fill="#00d9ff" d="M3 7a2 2 0 0 1 2-2h14a1 1 0 0 1 1 1v7h-1v4h-2v-4H6v4H4v-4H3z"/><path fill="#fff" opacity=".12" d="M6 5h12v4H6z"/></svg>
+            <div>
+              <div style="font-weight:800">Quarto padrão</div>
+              <div class="muted">Cama casal • Ar condicionado • 1 vaga</div>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);display:flex;gap:12px;align-items:center">
+            <svg width="64" height="64" viewBox="0 0 24 24" class="float" style="flex-shrink:0"><rect x="2" y="7" width="20" height="8" rx="1.5" fill="#3aa0ff"/><rect x="3" y="9" width="6" height="4" rx="0.6" fill="#fff" opacity=".12"/></svg>
+            <div>
+              <div style="font-weight:800">Suíte master</div>
+              <div class="muted">Cama king • Closet • 2 vagas</div>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);display:flex;gap:12px;align-items:center">
+            <svg width="64" height="64" viewBox="0 0 24 24" class="float" style="flex-shrink:0"><path fill="#00d9ff" d="M3 10h18v7a1 1 0 0 1-1 1h-1v-4H6v4H5a1 1 0 0 1-1-1z"/><path fill="#fff" opacity=".12" d="M5 5h14v4H5z"/></svg>
+            <div>
+              <div style="font-weight:800">Quarto solteiro</div>
+              <div class="muted">Cama solteiro • 0 vagas</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- /grid -->
+  </div> <!-- /container -->
+
+  <!-- ===== Modals ===== -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div id="modalContent" class="modal"></div>
+  </div>
+
+<script>
+/* ===== Storage keys ===== */
+const STORAGE_KEY = 'gcp_condos_v1';
+const RES_KEY = 'gcp_reservations_v1';
+
+/* ===== State ===== */
+let state = {
+  condos: [], // {id, name, address, units, rooms, parking, description, createdAt}
+  reservations: [] // {id, condoId, name, phone, email, note, createdAt}
+};
+
+/* ===== Helpers ===== */
+const $ = id => document.getElementById(id);
+function uid(prefix='id'){return prefix + '_' + Math.random().toString(36).slice(2,9);}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.condos)); localStorage.setItem(RES_KEY, JSON.stringify(state.reservations)); }
+function loadState(){
+  const c = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  const r = JSON.parse(localStorage.getItem(RES_KEY) || '[]');
+  state.condos = Array.isArray(c) ? c : [];
+  state.reservations = Array.isArray(r) ? r : [];
+}
+function formatDate(ts){ const d = new Date(ts); return d.toLocaleString('pt-BR'); }
+
+/* ===== UI Rendering ===== */
+function refreshUI(){
+  // Stats
+  $('condoCount').textContent = state.condos.length;
+  const totalRooms = state.condos.reduce((s,c)=>s+Number(c.rooms||0),0);
+  const totalParking = state.condos.reduce((s,c)=>s+Number(c.parking||0),0);
+  const totalResidents = state.condos.reduce((s,c)=>s+Number(c.units||0),0); // approximation
+  $('totalRooms').textContent = totalRooms;
+  $('totalParking').textContent = totalParking;
+  $('totalReservations').textContent = state.reservations.length;
+  $('totalResidents').textContent = totalResidents;
+
+  // Condo List
+  const list = document.getElementById('condoList');
+  if(state.condos.length===0) {
+    list.innerHTML = '<div class="muted">Nenhum condomínio cadastrado ainda.</div>';
+  } else {
+    list.innerHTML = state.condos.map(c=>{
+      return `<div class="item">
+        <div class="meta">
+          <strong>${escapeHtml(c.name)}</strong>
+          <div class="muted">${escapeHtml(c.address||'')} • ${c.units} unidades</div>
+          <div class="muted">Quartos: ${c.rooms} • Vagas: ${c.parking}</div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" onclick="viewCondo('${c.id}')">Ver</button>
+          <button class="btn" onclick="openEditCondo('${c.id}')">Editar</button>
+          <button class="btn ghost" onclick="deleteCondo('${c.id}')">Remover</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Reservations list
+  const rlist = document.getElementById('reservationsList');
+  if(state.reservations.length===0) rlist.innerHTML = '<div class="muted">Sem reservas.</div>';
+  else {
+    rlist.innerHTML = state.reservations.slice().reverse().map(r=>{
+      const condoName = (state.condos.find(c=>c.id===r.condoId)||{}).name || '—';
+      return `<div class="item">
+        <div class="meta">
+          <strong>${escapeHtml(r.name)} • ${escapeHtml(r.phone)}</strong>
+          <div class="muted">Condomínio: ${escapeHtml(condoName)} • ${formatDate(r.createdAt)}</div>
+          <div class="muted">${escapeHtml(r.note||'')}</div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" onclick="replyReservation('${r.id}')">Responder</button>
+          <button class="btn" onclick="removeReservation('${r.id}')">Remover</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  updateChart();
+}
+
+/* ===== Chart ===== */
+let roomsParkingChart;
+function updateChart(){
+  const totalRooms = state.condos.reduce((s,c)=>s+Number(c.rooms||0),0);
+  const totalParking = state.condos.reduce((s,c)=>s+Number(c.parking||0),0);
+
+  const ctx = document.getElementById('roomsParkingChart').getContext('2d');
+  const data = {
+    labels: ['Quartos', 'Vagas'],
+    datasets: [{data:[totalRooms, totalParking], backgroundColor:['rgba(0,217,255,0.9)','rgba(58,160,255,0.8)']}]
+  };
+  if(roomsParkingChart){ roomsParkingChart.data = data; roomsParkingChart.update(); }
+  else {
+    roomsParkingChart = new Chart(ctx, {type:'doughnut',data,options:{plugins:{legend:{position:'bottom',labels:{color:'#cfeaf6'}}}}});
+  }
+}
+
+/* ===== Modal system ===== */
+const modalBackdrop = document.getElementById('modalBackdrop');
+const modalContent = document.getElementById('modalContent');
+function openModal(type, payload){
+  const html = {
+    addCondo: `
+      <h3>Cadastrar Novo Condomínio</h3>
+      <form id="formAddCondo">
+        <input class="input" name="name" placeholder="Nome do condomínio" required />
+        <input class="input" name="address" placeholder="Endereço (Bloco / Rua)" />
+        <div class="row">
+          <input class="input col" name="units" type="number" placeholder="Unidades (ex: 24)" required />
+          <input class="input col" name="rooms" type="number" placeholder="Quartos (total)" required />
+          <input class="input col" name="parking" type="number" placeholder="Vagas (total)" required />
+        </div>
+        <textarea class="input" name="description" rows="3" placeholder="Descrição / observações"></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button class="btn" type="submit">Salvar</button>
+          <button class="btn ghost" type="button" onclick="closeModal()">Cancelar</button>
+        </div>
+      </form>
+    `,
+    editCondo: (c)=>`
+      <h3>Editar Condomínio</h3>
+      <form id="formEditCondo">
+        <input class="input" name="name" value="${escapeAttr(c.name)}" required />
+        <input class="input" name="address" value="${escapeAttr(c.address||'')}" />
+        <div class="row">
+          <input class="input col" name="units" type="number" value="${c.units}" required />
+          <input class="input col" name="rooms" type="number" value="${c.rooms}" required />
+          <input class="input col" name="parking" type="number" value="${c.parking}" required />
+        </div>
+        <textarea class="input" name="description" rows="3">${escapeAttr(c.description||'')}</textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button class="btn" type="submit">Guardar</button>
+          <button class="btn ghost" type="button" onclick="closeModal()">Cancelar</button>
+        </div>
+      </form>
+    `,
+    contact: `
+      <h3>Formulário de Contacto / Reserva</h3>
+      <form id="formContact">
+        <select class="input" name="condoId" required>
+          ${state.condos.length? state.condos.map(c=>`<option value="${c.id}">${escapeAttr(c.name)}</option>`).join('') : '<option value="">— Sem condomínios —</option>'}
+        </select>
+        <div class="row">
+          <input class="input col" name="name" placeholder="Seu nome" required />
+          <input class="input col" name="phone" placeholder="Telefone" required />
+        </div>
+        <input class="input" name="email" placeholder="E-mail (opcional)" />
+        <textarea class="input" name="note" rows="3" placeholder="Observações / Reserva"></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button class="btn" type="submit">Enviar Reserva</button>
+          <button class="btn ghost" type="button" onclick="closeModal()">Fechar</button>
+        </div>
+      </form>
+    `,
+    viewCondo: (c)=>`
+      <h3>${escapeHtml(c.name)}</h3>
+      <div class="muted">${escapeHtml(c.address||'')}</div>
+      <div style="margin-top:10px"><strong>Unidades:</strong> ${c.units}</div>
+      <div><strong>Quartos (total):</strong> ${c.rooms}</div>
+      <div><strong>Vagas:</strong> ${c.parking}</div>
+      <div style="margin-top:10px">${escapeHtml(c.description||'Sem descrição')}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button class="btn ghost" onclick="closeModal()">Fechar</button>
+      </div>
+    `
+  }[type];
+
+  modalContent.innerHTML = html || '<div>Modal não encontrado</div>';
+  modalBackdrop.style.display = 'flex';
+  // attach form handlers
+  if(type === 'addCondo') {
+    document.getElementById('formAddCondo').addEventListener('submit', e=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const obj = {
+        id: uid('condo'),
+        name: fd.get('name'),
+        address: fd.get('address'),
+        units: Number(fd.get('units')||0),
+        rooms: Number(fd.get('rooms')||0),
+        parking: Number(fd.get('parking')||0),
+        description: fd.get('description'),
+        createdAt: Date.now()
+      };
+      state.condos.push(obj);
+      saveState(); refreshUI(); closeModal();
+    });
+  } else if(type === 'editCondo' && payload) {
+    document.getElementById('formEditCondo').addEventListener('submit', e=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const idx = state.condos.findIndex(x=>x.id===payload.id);
+      if(idx>=0){
+        state.condos[idx].name = fd.get('name');
+        state.condos[idx].address = fd.get('address');
+        state.condos[idx].units = Number(fd.get('units')||0);
+        state.condos[idx].rooms = Number(fd.get('rooms')||0);
+        state.condos[idx].parking = Number(fd.get('parking')||0);
+        state.condos[idx].description = fd.get('description');
+        saveState(); refreshUI(); closeModal();
+      }
+    });
+  } else if(type === 'contact') {
+    document.getElementById('formContact').addEventListener('submit', e=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const res = {
+        id: uid('res'),
+        condoId: fd.get('condoId') || null,
+        name: fd.get('name'),
+        phone: fd.get('phone'),
+        email: fd.get('email'),
+        note: fd.get('note'),
+        createdAt: Date.now()
+      };
+      state.reservations.push(res);
+      saveState(); refreshUI(); closeModal();
+      alert('Reserva enviada — a administração será contactada. (Simulado)');
+    });
+  }
+}
+function closeModal(){ modalBackdrop.style.display = 'none'; modalContent.innerHTML = ''; }
+
+/* ===== Condo actions ===== */
+function openEditCondo(id){
+  const c = state.condos.find(x=>x.id===id);
+  if(!c) return alert('Condomínio não encontrado');
+  openModal('editCondo', c);
+  // replace modalContent manually with prefilled form
+  modalContent.innerHTML = (function(c){
+    return document.querySelector('.modal').innerHTML; // fallback
+  })();
+}
+function viewCondo(id){
+  const c = state.condos.find(x=>x.id===id);
+  if(!c) return alert('Condomínio não encontrado');
+  openModal('viewCondo', null);
+  modalContent.innerHTML = (function(){ return `
+    <h3>${escapeHtml(c.name)}</h3>
+    <div class="muted">${escapeHtml(c.address||'')}</div>
+    <div style="margin-top:10px"><strong>Unidades:</strong> ${c.units}</div>
+    <div><strong>Quartos (total):</strong> ${c.rooms}</div>
+    <div><strong>Vagas:</strong> ${c.parking}</div>
+    <div style="margin-top:10px">${escapeHtml(c.description||'Sem descrição')}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn ghost" onclick="closeModal()">Fechar</button>
+    </div>
+  `})();
+}
+function deleteCondo(id){
+  if(!confirm('Remover este condomínio?')) return;
+  state.condos = state.condos.filter(c=>c.id!==id);
+  // also remove reservations for that condo
+  state.reservations = state.reservations.filter(r=>r.condoId!==id);
+  saveState(); refreshUI();
+}
+
+/* ===== Reservations actions ===== */
+function replyReservation(id){ alert('Abrir sistema de resposta (ex: enviar e-mail) — Simulado.'); }
+function removeReservation(id){ state.reservations = state.reservations.filter(r=>r.id!==id); saveState(); refreshUI(); }
+function exportReservations(){
+  const blob = new Blob([JSON.stringify(state.reservations, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `reservas-${Date.now()}.json`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ===== Utilities ===== */
+function escapeHtml(str){ if(!str) return ''; return String(str).replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s])); }
+function escapeAttr(s){ return (s||'').replace(/"/g,'&quot;'); }
+
+/* ===== Search / Filter ===== */
+function filterList(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  if(!q){ refreshUI(); return; }
+  const list = document.getElementById('condoList');
+  const filtered = state.condos.filter(c=> (c.name||'').toLowerCase().includes(q) || (c.address||'').toLowerCase().includes(q));
+  if(filtered.length===0) list.innerHTML = '<div class="muted">Nenhum resultado</div>';
+  else list.innerHTML = filtered.map(c=>`<div class="item"><div class="meta"><strong>${escapeHtml(c.name)}</strong><div class="muted">${escapeHtml(c.address||'')}</div><div class="muted">Quartos:${c.rooms} • Vagas:${c.parking}</div></div><div class="actions"><button class="btn ghost" onclick="viewCondo('${c.id}')">Ver</button><button class="btn" onclick="openEditCondo('${c.id}')">Editar</button></div></div>`).join('');
+}
+
+/* ===== Import / Export ===== */
+function exportAll(){
+  const payload = {condos: state.condos, reservations: state.reservations, generatedAt: new Date().toISOString()};
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `gcp-export-${Date.now()}.json`; a.click(); URL.revokeObjectURL(url);
+}
+
+/* ===== Init ===== */
+function init(){
+  loadState();
+  // if no condos, create demo
+  if(state.condos.length===0){
+    const demo = [
+      {id:uid('condo'), name:'Residencial Azulejos', address:'Bloco A, Av. Central, 100', units:24, rooms:48, parking:30, description:'Condomínio moderno com piscina.', createdAt:Date.now()},
+      {id:uid('condo'), name:'Condomínio VistaMar', address:'Bloco B, Rua do Mar, 12', units:32, rooms:64, parking:48, description:'Próximo à praia.', createdAt:Date.now()}
+    ];
+    state.condos.push(...demo);
+    state.reservations.push({id:uid('res'), condoId:state.condos[0].id, name:'Ana Paula', phone:'+244912111000', email:'ana@exemplo.com', note:'Reservar sala de eventos - 20/12', createdAt:Date.now()});
+    saveState();
+  }
+  refreshUI();
+}
+init();
+
+/* ===== Modal close on backdrop click ===== */
+modalBackdrop.addEventListener('click', (e)=>{ if(e.target === modalBackdrop) closeModal(); });
+
+</script>
+</body>
+</html>
